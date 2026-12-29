@@ -623,14 +623,23 @@ clear_doris_file_cache_on_be() {
     local auth_user="${user:-root}"
     local auth_password="${password:-}"
     local url="http://${be}:${http_port}/api/file_cache?op=clear&sync=true"
-    local response
+    local response method status
 
-    echo "[${be}] GET ${url} (${label})"
-    if ! curl_capture_or_log response "[${be}] clear file_cache via ${url}" \
-            -fsS -u "${auth_user}:${auth_password}" -X GET "$url"; then
-        return 1
-    fi
-    printf '%s\n' "$response"
+    # Cloud BEs accept GET. Local BEs may only register POST for this route.
+    # Do not retry transport, authentication or server errors with another verb.
+    for method in GET POST; do
+        echo "[${be}] ${method} ${url} (${label})"
+        if ! curl_capture_or_log response "[${be}] clear file_cache via ${url}" \
+                -sS -u "${auth_user}:${auth_password}" -X "$method" -w '\n%{http_code}' "$url"; then
+            return 1
+        fi
+        status="${response##*$'\n'}"
+        case "$method:$status" in
+            GET:404|GET:405) continue ;;
+            *:2[0-9][0-9]) printf '%s\n' "${response%$'\n'*}"; return 0 ;;
+            *) echo "[${be}] ${method} clear file_cache failed (HTTP ${status})" >&2; return 1 ;;
+        esac
+    done
 }
 
 # Clear the Doris file cache:

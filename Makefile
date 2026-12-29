@@ -13,6 +13,7 @@ help:
 
 test:
 	bash tests/test_benchmark_workflow.sh
+	bash tests/test_doris_file_cache.sh
 
 
 result:
