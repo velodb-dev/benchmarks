@@ -48,7 +48,7 @@ fi
 
 # Remove trailing delimiter from all .tbl files (only if present)
 echo "Checking and removing trailing delimiters..."
-for file in *.tbl *.dat 2>/dev/null; do
+for file in *.tbl *.dat; do
     if [ -f "$file" ]; then
         # Check if first line has trailing delimiter
         if head -1 "$file" | grep -q '|$'; then
